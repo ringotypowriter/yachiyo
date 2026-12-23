@@ -40,7 +40,15 @@ export function Footer({ copy, locale }: { copy: LandingCopy; locale: Locale }):
         </div>
 
         <p className="text-xs text-ink/40 text-center md:text-right">
-          © {currentYear} Ringo. Code licensed under Apache-2.0.
+          © {currentYear} Ringo.{' '}
+          <a
+            href="https://github.com/ringotypowriter/yachiyo/blob/main/LICENSE.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-mizu-600 transition-colors"
+          >
+            {copy.hero.license}
+          </a>
           <br />
           {copy.footer.rights}
         </p>

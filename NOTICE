@@ -3,8 +3,8 @@ Copyright 2025-2026 Ringo
 
 This product includes software developed by Ringo.
 
-Licensed under the Apache License, Version 2.0.
-See LICENSE for the full license text.
+First-party Yachiyo material is licensed under the Yachiyo Not Claude
+License, Version 1.0, as specified in LICENSE.md.
 
 ================================================================================
 BRANDING AND VISUAL ASSETS
@@ -12,7 +12,7 @@ BRANDING AND VISUAL ASSETS
 
 The Yachiyo name, logo, and all visual branding assets (including but not
 limited to files in the resources/ and build/ directories related to app icons
-and branding imagery) are NOT covered by the Apache 2.0 license.
+and branding imagery) are NOT covered by the Yachiyo Not Claude License.
 
 All rights to the Yachiyo branding and visual identity are reserved by Ringo.
 These assets may not be used, modified, or redistributed without explicit

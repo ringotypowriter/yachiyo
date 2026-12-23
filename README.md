@@ -4,7 +4,7 @@
 
 # Yachiyo
 
-An open-source alternative to [Alma](http://alma.now/).<br>
+A source-available alternative to [Alma](http://alma.now/).<br>
 Local skills and executable hook plugins. No MCP or plugin marketplace.<br>
 Only what's necessary for a cyber-assistant that lives in your computer.
 
@@ -174,6 +174,6 @@ Feature PRs are **not accepted** unless the feature has been widely discussed an
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Yachiyo Not Claude License 1.0](LICENSE.md)
 
 The Yachiyo name, logo, and branding assets are not covered by this license and remain all rights reserved. See [NOTICE](NOTICE) for details.

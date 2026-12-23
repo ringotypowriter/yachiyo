@@ -220,7 +220,7 @@ export const logs = {
 export const about = {
   madeByBefore: 'Made by ',
   madeByAfter: '',
-  license: 'Apache-2.0 License',
+  license: 'Yachiyo Not Claude License',
   checkForUpdates: 'Check for updates',
   retryUpdateCheck: 'Retry update check',
   checkingForUpdates: 'Checking for updates...',

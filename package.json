@@ -9,7 +9,7 @@
     "pnpm": ">=10 <11"
   },
   "author": "Ringo",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE.md",
   "homepage": "https://github.com/ringotypowriter/yachiyo",
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,json,md,yaml,yml}": [

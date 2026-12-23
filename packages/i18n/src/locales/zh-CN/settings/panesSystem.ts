@@ -213,7 +213,7 @@ export const logs = {
 export const about = {
   madeByBefore: '由 ',
   madeByAfter: ' 制作',
-  license: 'Apache-2.0 许可证',
+  license: 'Yachiyo Not Claude License',
   checkForUpdates: '检查更新',
   retryUpdateCheck: '重试检查更新',
   checkingForUpdates: '正在检查更新...',
