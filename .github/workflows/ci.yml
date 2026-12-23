@@ -54,6 +54,9 @@ jobs:
       - name: Test remote
         run: pnpm run test:remote
 
+      - name: Test desktop runtime network recovery
+        run: ELECTRON_RUN_AS_NODE=1 pnpm --filter @yachiyo/desktop exec electron --experimental-strip-types --test src/main/runtimeHost/runtimeHostNetworkGuard.test.ts
+
       - name: Cache sync-core Cargo build
         uses: actions/cache@v4
         with:

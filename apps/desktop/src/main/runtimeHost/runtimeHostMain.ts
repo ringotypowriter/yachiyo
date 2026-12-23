@@ -42,8 +42,10 @@ import { createProviderFetch } from '../net/providerFetch.ts'
 import { createRuntimeHostServer } from './runtimeHostStartup.ts'
 import { createRuntimeProviderCredentialVault } from '../security/runtimeProviderCredentials'
 import { installRuntimeHostInterruptGuard } from './runtimeHostInterruptGuard.ts'
+import { installRuntimeHostNetworkGuard } from './runtimeHostNetworkGuard.ts'
 
 installRuntimeHostInterruptGuard(process)
+installRuntimeHostNetworkGuard()
 
 // Route global fetch through Electron's net module, mirroring the main
 // process (spike-verified available inside utility processes).
