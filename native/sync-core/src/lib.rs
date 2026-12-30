@@ -848,7 +848,7 @@ fn settings_base_text(
     }
     // An upgraded profile already has the baseline hash but not its text. Recover
     // it from the published snapshots rather than guessing a common ancestor.
-    for path in op_files(sync_dir)?.into_iter().rev() {
+    for path in op_files(sync_dir, None)?.into_iter().rev() {
         let mut found = None;
         let result = for_each_op_in_file(&path, |op| {
             if op.kind == "settings.snapshot" {
@@ -1437,8 +1437,8 @@ pub fn import_ops(
         let label = get_device_label(&conn, &local_device)?;
         refresh_local_manifest(&sync_dir, &local_device, &label)?;
     }
-    let paths = op_files(&sync_dir)?;
-    let plan = import_files_to_scan(&conn, &sync_dir, paths, &local_device)?;
+    let paths = op_files(&sync_dir, Some(&local_device))?;
+    let plan = import_files_to_scan(&conn, &sync_dir, paths)?;
     backfill_applied_op_entities(&conn, &plan.backfill_paths)?;
     let mut schedule_thread_ids = load_skipped_schedule_thread_ids(&conn)?;
     schedule_thread_ids.extend(schedule_created_thread_ids_in_ops(&plan.files)?);
@@ -1570,14 +1570,18 @@ fn backfill_applied_op_entities(conn: &Connection, paths: &[PathBuf]) -> Result<
     Ok(())
 }
 
-fn op_files(sync_dir: &Path) -> Result<Vec<PathBuf>, SyncError> {
+fn op_files(sync_dir: &Path, excluded_device: Option<&str>) -> Result<Vec<PathBuf>, SyncError> {
     let mut files = Vec::new();
     let devices = sync_dir.join("devices");
     if !devices.exists() {
         return Ok(files);
     }
     for device in fs::read_dir(devices)? {
-        let device_path = device?.path();
+        let device = device?;
+        if excluded_device.is_some_and(|id| device.file_name() == id) {
+            continue;
+        }
+        let device_path = device.path();
         for ops_dir_name in [OPS_DIR_V1, OPS_DIR_V2, OPS_DIR_V3] {
             let ops = device_path.join(ops_dir_name);
             if !ops.exists() {
@@ -1591,7 +1595,8 @@ fn op_files(sync_dir: &Path) -> Result<Vec<PathBuf>, SyncError> {
             }
         }
     }
-    files.sort_by_key(|path| {
+    // Avoid reparsing and allocating path components on every sort comparison.
+    files.sort_by_cached_key(|path| {
         import_file_device_seq(sync_dir, path)
             .unwrap_or_else(|| (path.display().to_string(), i64::MAX))
     });
@@ -1602,18 +1607,17 @@ fn import_files_to_scan(
     conn: &Connection,
     sync_dir: &Path,
     paths: Vec<PathBuf>,
-    local_device: &str,
 ) -> Result<ImportPlan, SyncError> {
     let mut files = Vec::new();
     let mut backfill_paths = Vec::new();
     let mut next_seq_by_device: HashMap<String, i64> = HashMap::new();
+    let mut is_complete = conn.prepare(
+        "SELECT 1 FROM sync_imported_files WHERE path = ?1 AND size = ?2 AND modified_millis = ?3",
+    )?;
     for path in paths {
         let Some((device_id, seq)) = import_file_device_seq(sync_dir, &path) else {
             continue;
         };
-        if device_id == local_device {
-            continue;
-        }
         let expected_seq = match next_seq_by_device.get(&device_id).copied() {
             Some(seq) => seq,
             None => {
@@ -1627,7 +1631,14 @@ fn import_files_to_scan(
         }
         let signature = import_file_signature(&path)?;
         let key = import_file_key(sync_dir, &path);
-        if import_file_is_complete(conn, &key, signature)? {
+        if is_complete
+            .query_row(
+                params![key, signature.size, signature.modified_millis],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some()
+        {
             backfill_paths.push(path);
             if seq == expected_seq {
                 next_seq_by_device.insert(device_id, expected_seq + 1);
@@ -1712,21 +1723,6 @@ fn import_file_signature(path: &Path) -> Result<ImportFileSignature, SyncError> 
         size: metadata.len() as i64,
         modified_millis,
     })
-}
-
-fn import_file_is_complete(
-    conn: &Connection,
-    key: &str,
-    signature: ImportFileSignature,
-) -> Result<bool, SyncError> {
-    Ok(conn
-        .query_row(
-            "SELECT 1 FROM sync_imported_files WHERE path = ?1 AND size = ?2 AND modified_millis = ?3",
-            params![key, signature.size, signature.modified_millis],
-            |_| Ok(()),
-        )
-        .optional()?
-        .is_some())
 }
 
 fn mark_import_file_complete(
@@ -4330,9 +4326,29 @@ mod tests {
         fs::create_dir_all(&ops).unwrap();
         fs::write(ops.join("0000000000000001.jsonl"), "{}\n").unwrap();
         fs::write(ops.join("0000000000000002.jsonl.tmp-1-abc"), "garbage").unwrap();
-        let files = op_files(sync.path()).unwrap();
+        let files = op_files(sync.path(), None).unwrap();
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].extension().and_then(|e| e.to_str()), Some("jsonl"));
+    }
+
+    #[test]
+    fn import_file_listing_skips_local_directory_and_orders_remote_sequences() {
+        let sync = tempfile::tempdir().unwrap();
+        let local_ops = device_ops_dir(sync.path(), "local", OPS_DIR_V1);
+        fs::create_dir_all(local_ops.parent().unwrap()).unwrap();
+        // If the listing opens the excluded directory, this non-directory fails read_dir.
+        fs::write(local_ops, "").unwrap();
+
+        let newer = device_ops_dir(sync.path(), "peer", OPS_DIR_V1).join("10.jsonl");
+        let older = device_ops_dir(sync.path(), "peer", OPS_DIR_V3).join("2.jsonl");
+        for path in [&newer, &older] {
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "").unwrap();
+        }
+        assert_eq!(
+            op_files(sync.path(), Some("local")).unwrap(),
+            [older, newer]
+        );
     }
 
     #[test]
